@@ -775,3 +775,17 @@ The Start screen's root is transparent so the camera's live, drifting yard shows
 4. Is the 0.6 s wait before the prompt right, or does it feel slow?
 5. Press a key, then a controller button, during the fall: the logo snaps down, lights go straight to full, no thud, the prompt shows, and the game does not start until the next press.
 6. Is the title readable over the lit porch with the 55 % panel at 1920×1080 and at other 16:9 sizes?
+
+## Pipeline content import (D-052, Editor tooling)
+
+`PipelineContentImporter` lands the Dynamic Content Pipeline's JSON (`Tools/DynamicContent/outputs/`) in the wrestler definitions with no hand copying (ARCHITECTURE 4.4). **Status: built (2026-11-29).** `PipelineContentTests` 4/4. End-to-end check on 2026-11-29: Barry's tagline was edited in `barry_character.json` with the Editor open, and `Barry.asset` changed to match within about 2 s, with no menu action. The Console logged the import and each file's provenance. Restoring the JSON with `git checkout` restored the asset the same way, leaving no diff.
+
+### PC1. Pipeline content import (ARCHITECTURE 4.4, D-052)
+
+| ID | Requirement | Source | Test | Type |
+|---|---|---|---|---|
+| PC1.1 | `<id>_character.json`: `display_name` → `fullName`, `tagline` → `tagline` (trimmed), matched to the WrestlerDefinition whose name is the id in lower case; `description` is not imported | D-052 | `PipelineContentTests.Character_MapsDisplayNameAndTagline_ById` | Auto |
+| PC1.2 | `victory_messages.json`: lines grouped by `winner`, in file order, replace that wrestler's `victoryLines` | D-052 | `PipelineContentTests.Victory_GroupsLinesByWinner_InFileOrder` | Auto |
+| PC1.3 | Unknown files are ignored; a file with no id, or a message with no winner or text, gives a warning and is skipped; nothing throws | D-052 | `PipelineContentTests.BadOrUnknownFiles_WarnOrAreIgnored_NeverThrow` | Auto |
+| PC1.4 | The committed Barry and Peaux assets match the committed pipeline outputs (the game shows exactly the pipeline's text) | D-052 | `PipelineContentTests.ProjectWrestlers_MatchPipelineOutputs` | Auto |
+| PC1.5 | Changing an output file with the Editor open updates the asset automatically. An unchanged file writes nothing | D-052 | end-to-end check (see status) | Play check |

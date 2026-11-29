@@ -7,6 +7,7 @@
         "RuralRumble.AI",
         "RuralRumble.UI",
         "RuralRumble.Juice",
+        "RuralRumble.Editor.Tooling",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

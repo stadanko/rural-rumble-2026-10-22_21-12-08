@@ -629,6 +629,21 @@ Agents: read this before starting work. If a task conflicts with a decision here
 
 ---
 
+## D-052: Pipeline text reaches the game through an automatic Editor import
+
+- **Date:** 2026-11-29
+- **Decided by:** Designer (request: the pipeline's output must land in the engine without manual reformatting, Assignment #7).
+- **Decision:**
+  - The Dynamic Content Pipeline's JSON in `Tools/DynamicContent/outputs/` is the source of truth for each wrestler's full name, tagline and victory lines. Nobody edits these fields in `Barry.asset` / `Peaux.asset` by hand.
+  - An Editor-only importer (`PipelineContentImporter`) writes those files into the WrestlerDefinition assets. It runs on Editor load, whenever an output file changes (checked every 2 s), and from **Rural Rumble > Import Pipeline Content**.
+  - The game reads the assets, never the JSON, so builds don't depend on `Tools/`.
+  - Critic-approved text is imported as soon as the pipeline writes it. Designer approval happens when the change is committed. This is the one remaining manual step.
+  - The character `description` is not imported. The game has no field for it (Character Select shows the trading card).
+- **Why:** The text had been copied into the assets by hand (Assignment #5). An automatic import removes that step and keeps the game and the pipeline output from drifting apart. `PipelineContentTests.ProjectWrestlers_MatchPipelineOutputs` fails if they drift.
+- **Affects:** Editor Tooling (`PipelineContent`, `PipelineContentImporter`), `RuralRumble.Tests.EditMode.asmdef` (references `RuralRumble.Editor.Tooling`), docs/ARCHITECTURE.md §2 and §4.4, docs/ACCEPTANCE_TESTS.md (PC1), Tools/DynamicContent/README.md.
+
+---
+
 ## Open Questions
 
 Not yet decided. Agents must not resolve these on their own.

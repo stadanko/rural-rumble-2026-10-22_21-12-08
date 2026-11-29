@@ -16,7 +16,7 @@ The exact text each model call produced, before any designer edits, is preserved
 
 Each file is flat JSON that Unity's `JsonUtility` can read (arrays of objects, no dictionaries). Each also carries a `provenance` block: `origin` (`AI-generated` for Barry; `mixed` for the two files the designer edited, with a `human_edits` note), model, timestamp, revision count, the doc sections read with their SHA-256 hashes, and `review_status: "designer-approved (2026-11-08)"`.
 
-**Rerunning `pipeline.py` overwrites these files** with fresh, unedited generations. Running it to check the pipeline works is fine. Afterwards, restore the approved versions with `git checkout -- Tools/DynamicContent/outputs`.
+**Rerunning `pipeline.py` overwrites these files** with fresh, unedited generations. Running it to check the pipeline works is fine. Afterwards, restore the approved versions with `git checkout -- Tools/DynamicContent/outputs`. If the Unity Editor is open, the importer also copies the new text into the wrestler assets (see Limitations). The restore brings the assets back too, within about 2 seconds.
 
 ## Does the content sound like your game?
 
@@ -112,5 +112,5 @@ All three runs completed with every output approved. The text differs from run t
 - **Designer edits aren't protected from reruns:** the pipeline doesn't know which files a human edited, and rerunning it overwrites them (see above).
 - **Live rejection after exhausted revisions** is tested only with a mocked model (see above).
 - **Backend:** requires a logged-in Claude Code CLI. Direct Anthropic API calls are not implemented (no API key in this environment).
-- **Not integrated in Unity yet:** the Character Select and Victory screens don't read these files. Wiring them up is a later UI & Match Flow task.
+- **Unity integration (added 2026-11-29, D-052):** an open Unity Editor imports these files automatically. `Assets/Editor/Tooling/PipelineContentImporter.cs` watches `outputs/` and writes each wrestler's full name, tagline and victory lines into `Assets/Data/Wrestlers/<Id>.asset`, which Character Select and the Victory screen already read. No copying or reformatting by hand. The character `description` has no in-game field and is not imported. A fresh run's text is marked `critic-approved; pending designer review`, and it reaches the game assets straight away. Designer approval happens when the changes are committed.
 - The assignment brief describes four-directional movement, but the GDD specifies eight-directional. The pipeline follows the GDD. This doesn't affect the generated text.

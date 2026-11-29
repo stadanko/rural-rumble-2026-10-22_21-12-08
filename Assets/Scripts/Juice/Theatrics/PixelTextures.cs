@@ -34,6 +34,22 @@ namespace RuralRumble.Juice
             "..##.#..",
         };
 
+        // D-050 water ripple: a flat 8×3 ring (1 px line at 8 px wide; it thickens as the ripple grows, which reads as chunky pixel art).
+        private static readonly string[] RingRows =
+        {
+            "..####..",
+            "##....##",
+            "..####..",
+        };
+
+        // D-050 grass blade at 45 degrees (3 px), rising to the right and falling to the right.
+        private static readonly string[] BladeRiseRows = { "..#", ".#.", "#.." };
+        private static readonly string[] BladeFallRows = { "#..", ".#.", "..#" };
+
+        public static Texture2D Ring(string name) => FromRows(name, RingRows);
+        public static Texture2D BladeRise(string name) => FromRows(name, BladeRiseRows);
+        public static Texture2D BladeFall(string name) => FromRows(name, BladeFallRows);
+
         public static Texture2D Square(string name) => FromRows(name, new[] { "#" });
         public static Texture2D Star(string name) => FromRows(name, StarRows);
         public static Texture2D Puff(string name) => FromRows(name, PuffRows);

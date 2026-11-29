@@ -587,6 +587,26 @@ Agents: read this before starting work. If a task conflicts with a decision here
 
 ---
 
+## D-050: Surface particles for steps and landings
+
+- **Date:** 2026-11-18
+- **Decided by:** Designer (which effect for each surface and action, and how strong); sizes, counts and colours marked **Starting point** are set by the Juice Agent.
+- **Decision:**
+  - **Surfaces:** the D-049 surface map: Puddle (water), Dirt (default) and Grass.
+  - **Steps:** on each D-049 foot contact, particles come from around the planted foot. They are **light** when walking and **heavier** when running.
+    - Water: splashes.
+    - Dirt: dust clouds.
+    - Grass: grass blades.
+  - **Landings:** when a wrestler is thrown or falls (bodyslam landing, knockdown fall landing, knockout fall), a **heavy** burst all around the landing area, chosen by the surface where the body lands.
+    - Water: splashes.
+    - Dirt: dust clouds. This extends the existing D-046 landing dust.
+    - Grass: grass blades.
+  - **Style:** chunky pixel particles generated at runtime like the D-046 blood (no new art). Presentation only: no gameplay effect, and they follow the D-046 combat-time rules (they freeze in hitstop and slow down in the KO slow motion).
+- **Why:** Designer request (2026-11-18).
+- **Affects:** Juice (CombatTheatrics / surface particle code and prefab), docs/ARCHITECTURE.md §4.7–4.8, docs/ACCEPTANCE_TESTS.md.
+
+---
+
 ## D-051: Start screen intro: logo slam and yard light-up over a live arena backdrop
 
 - **Date:** 2026-11-24

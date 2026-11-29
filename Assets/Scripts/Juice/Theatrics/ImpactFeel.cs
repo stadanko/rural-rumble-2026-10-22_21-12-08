@@ -62,7 +62,7 @@ namespace RuralRumble.Juice
         [Tooltip("Stomp on a downed opponent. D-046: bigger spray, medium shake, about 90 ms hitstop.")]
         public ImpactFeel stomp = new ImpactFeel(0.09f, 0.11f, 0.22f, 26, 5.5f, 0.5f, 2, 18f, 4);
         [Tooltip("Bodyslam landing. D-046: big spray, heavy shake, about 120 ms hitstop, dust cloud.")]
-        public ImpactFeel slam = new ImpactFeel(0.12f, 0.2f, 0.34f, 64, 7.5f, 0.5f, 2, 24f, 12);
+        public ImpactFeel slam = new ImpactFeel(0.12f, 0.2f, 0.34f, 64, 7.5f, 0.5f, 2, 24f, 16);
         [Tooltip("Run or whip into the truck or pool. D-046: big spray, heavy shake, about 100 ms hitstop, dust cloud.")]
         public ImpactFeel crash = new ImpactFeel(0.1f, 0.18f, 0.3f, 56, 7f, 0.6f, 2, 24f, 10);
         [Tooltip("Run collision (both wrestlers go down). D-046: big spray, heavy shake, about 100 ms hitstop, dust cloud.")]

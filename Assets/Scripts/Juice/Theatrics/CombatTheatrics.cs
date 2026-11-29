@@ -140,9 +140,25 @@ namespace RuralRumble.Juice
         [Tooltip("Knockdown / knockout falls: combat seconds from the knockdown to the body hitting the dirt (the Fall clip reaches the downed sprite at about 0.35 s).")]
         [Range(0f, 1.5f)] [SerializeField] private float fallDustDelay = 0.35f;
         [Tooltip("Knockdown / knockout falls: dust puffs when the body lands.")]
-        [Range(0, 30)] [SerializeField] private int fallDustPuffs = 10;
+        [Range(0, 30)] [SerializeField] private int fallDustPuffs = 16;
         [Tooltip("Knockdown / knockout falls: dust centre from the feet toward the fall side, world units (the middle of the lying body).")]
         [Range(0f, 3f)] [SerializeField] private float fallDustBodyOffset = 1.2f;
+
+        [Header("Surface landings (D-050, Starting points)")]
+        [Tooltip("Surface particles on this prefab (splashes, dust, grass blades). Empty = the SurfaceParticles on this GameObject. Without it, every ground burst is D-046 dust.")]
+        [SerializeField] private SurfaceParticles surfaceParticles;
+        [Tooltip("Landings (bodyslam landing, knockdown / knockout fall): the burst covers this fraction of the lying sprite's width.")]
+        [Range(0.2f, 1f)] [SerializeField] private float landingSpanFraction = 0.8f;
+        [Tooltip("Landings: at most this many world units either side of the body's centre.")]
+        [Range(0.2f, 3f)] [SerializeField] private float landingMaxHalfSpan = 1.3f;
+        [Tooltip("Landings are split into this many parts along the body; each part uses the surface under it (dust on dirt, splash on water, blades on grass).")]
+        [Range(1, 9)] [SerializeField] private int landingSegments = 5;
+        [Tooltip("Ground dust count that equals one full Landing burst on water or grass: dust of N puffs that falls on water / grass emits N / this of that surface's Landing profile (e.g. at 16, a slam's or fall's 16 puffs = 1 full burst, a stomp's 4 = 0.25).")]
+        [Range(1, 30)] [SerializeField] private int landingReferencePuffs = 16;
+        [Tooltip("Landings on dirt: puffs start up to this many world units in front of / behind the body's ground line, so the dust reads as all around the body, not one line.")]
+        [Range(0f, 0.6f)] [SerializeField] private float landingDustDepthSpread = 0.2f;
+        [Tooltip("Ground dust that is not a landing (stomp, crash, run collision, knockdown, knockout extra): spread either side of its point, world units (D-046 value 0.4).")]
+        [Range(0f, 1.5f)] [SerializeField] private float impactDustSpread = 0.4f;
 
         [Header("Screen shake")]
         [Tooltip("How many times per second the shake picks a new direction.")]
@@ -180,6 +196,7 @@ namespace RuralRumble.Juice
         private CombatMatch match;
         private CombatEvents events;
         private CombatMatchRunner runner;
+        private ArenaSurfaceMap surfaceMap;
         private MatchCamera matchCamera;
         private Transform shakeTarget;
         private Vector3 shakeBase;
@@ -230,6 +247,9 @@ namespace RuralRumble.Juice
                 return;
             }
             runner = bootstrap.Runner;
+            surfaceMap = bootstrap.SurfaceMap;
+            if (surfaceParticles == null)
+                surfaceParticles = GetComponent<SurfaceParticles>();
             matchCamera = bootstrap.MatchCamera;
             roots[0] = bootstrap.PlayerRoot;
             roots[1] = bootstrap.CpuRoot;
@@ -425,7 +445,14 @@ namespace RuralRumble.Juice
             SprayBlood(origin, dir, f.bloodDrops, f.bloodSpeed, view.Position.y);
             SpawnStars(origin, f.stars, f.starPixels);
             float groundX = Mathf.Abs(impact.Contact.x - view.Position.x) < 0.01f ? origin.x : impact.Contact.x;
-            SpawnDust(new Vector2(groundX, view.Position.y), f.dustPuffs);
+            if (impact.Kind == ImpactKind.Slam)
+            {
+                // D-050: the slam landing covers the lying body; each part on its own surface.
+                float half = BodyHalfSpan(impact.Receiver, fallDustBodyOffset);
+                GroundBurst(impact.Receiver, groundX, half, view.Position.y, f.dustPuffs, landingSegments);
+            }
+            else
+                GroundBurst(impact.Receiver, groundX, impactDustSpread, view.Position.y, f.dustPuffs, 1);
             shake.Kick(f.shakeAmplitude, f.shakeSeconds);
         }
 
@@ -533,7 +560,41 @@ namespace RuralRumble.Juice
             }
         }
 
-        private void SpawnDust(Vector2 ground, int count)
+        private SurfaceType SurfaceAt(Vector2 p) => surfaceMap != null ? surfaceMap.SurfaceAt(p) : SurfaceType.Dirt;
+
+        /// <summary>Half the lying body's length from the receiver's current sprite (D-050 landings); <paramref name="fallback"/> without one.</summary>
+        private float BodyHalfSpan(WrestlerId w, float fallback)
+        {
+            SpriteRenderer sr = flashes[(int)w]?.Source;
+            if (sr == null || sr.sprite == null)
+                return Mathf.Min(fallback, landingMaxHalfSpan);
+            return SurfaceFxRules.BodyHalfSpan(sr.bounds.extents.x, landingSpanFraction, landingMaxHalfSpan);
+        }
+
+        /// <summary>
+        /// Ground dust of <paramref name="dustPuffs"/> puffs over [centreX ± halfSpan] on the ground line, split into
+        /// <paramref name="segments"/> parts. Each part uses the surface under its centre (D-050): Dirt gets its share of
+        /// the D-046 dust, water / grass get that surface's Landing burst scaled to the same strength. Uses <see cref="spawnBehind"/>.
+        /// </summary>
+        private void GroundBurst(WrestlerId owner, float centreX, float halfSpan, float groundY, int dustPuffs, int segments)
+        {
+            if (dustPuffs <= 0)
+                return;
+            segments = Mathf.Max(1, segments);
+            float strength = dustPuffs / (float)Mathf.Max(1, landingReferencePuffs) / segments;
+            for (int s = 0; s < segments; s++)
+            {
+                SurfaceFxRules.Segment(centreX - halfSpan, centreX + halfSpan, segments, s, out float cx, out float half);
+                var ground = new Vector2(cx, groundY);
+                SurfaceType surface = SurfaceAt(ground);
+                if (surfaceParticles == null || SurfaceFxRules.UsesTheatricsDust(surface))
+                    SpawnDust(ground, SurfaceFxRules.Share(dustPuffs, segments, s), half, segments > 1 ? landingDustDepthSpread : 0f);
+                else
+                    surfaceParticles.Burst(owner, surface, ground, half, strength, spawnBehind);
+            }
+        }
+
+        private void SpawnDust(Vector2 ground, int count, float xSpread, float depthSpread)
         {
             int minPx = Mathf.Max(1, Mathf.Min(dustMinPixels, dustMaxPixels));
             int maxPx = Mathf.Max(minPx, dustMaxPixels);
@@ -541,9 +602,13 @@ namespace RuralRumble.Juice
             {
                 float side = (i % 2 == 0 ? 1f : -1f) * Random.Range(0.3f, 1f);
                 float size = Random.Range(minPx, maxPx + 1) / PixelsPerUnit;
+                // D-050: dust stays on the dirt; a puff that would start on water or grass starts at the part's centre.
+                Vector2 start = ground + new Vector2(Random.Range(-xSpread, xSpread), Random.Range(-depthSpread, depthSpread));
+                if (surfaceParticles != null && !SurfaceFxRules.UsesTheatricsDust(SurfaceAt(start)))
+                    start = ground;
                 dust.Add(new FxParticle
                 {
-                    Position = ground + new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(0f, 0.12f)),
+                    Position = start + new Vector2(0f, Random.Range(0f, 0.12f)),
                     Velocity = new Vector2(side * dustSpeed, Random.Range(0.2f, 1f) * dustRise),
                     Drag = dustDrag,
                     Lifetime = dustLifetime * Random.Range(0.75f, 1.15f),
@@ -566,7 +631,9 @@ namespace RuralRumble.Juice
                 fallDust.RemoveAt(i);
                 Vector2 feet = match.Get(d.Wrestler).Position;
                 spawnBehind = BloodSpray.IsBehindObstacle(feet, match.Arena.Obstacles, behindPropsMargin);
-                SpawnDust(new Vector2(feet.x + d.Side * fallDustBodyOffset, feet.y), fallDustPuffs);
+                // D-050: the fall landing covers the lying body; each part on its own surface.
+                float half = BodyHalfSpan(d.Wrestler, fallDustBodyOffset);
+                GroundBurst(d.Wrestler, feet.x + d.Side * fallDustBodyOffset, half, feet.y, fallDustPuffs, landingSegments);
                 shake.Kick(feel.knockdown.shakeAmplitude, feel.knockdown.shakeSeconds);
             }
         }

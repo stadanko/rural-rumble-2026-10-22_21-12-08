@@ -35,6 +35,20 @@ To get the full audio, buy and import these packs in Unity, then copy the files 
 |---|---|---|
 | Pro Sound Collection | Gamemaster Audio | https://assetstore.unity.com/packages/audio/sound-fx/pro-sound-collection-50235 |
 
+## Pipeline run video and engine integration (Assignment #7)
+
+**▶ Pipeline Run Video:** https://drive.google.com/file/d/1La9zl5z8I1EdB1LiGtk7wxsdopv455-a/view
+
+**Target engine:** Unity 6 (WebGL build, played in the browser).
+
+**Automated flow:**
+1. `python Tools/DynamicContent/pipeline.py` reads the design docs (`docs/GDD.md`, `docs/STYLE_GUIDE.md`, `docs/DECISION_LOG.md`) and has Claude generate each wrestler's tagline and Victory screen lines.
+2. A separate Content Critic checks every draft against those docs. Rejected drafts are revised, at most twice. Only approved text is written to `Tools/DynamicContent/outputs/*.json`, and every attempt is logged in `reports/`.
+3. An Editor importer, `Assets/Editor/Tooling/PipelineContentImporter.cs` (D-052), watches `outputs/`. It writes each wrestler's full name, tagline and victory lines into `Assets/Data/Wrestlers/<Id>.asset`.
+4. Character Select and the Victory screen already read those assets, so the new text is in the scene on the next Play or build. Nothing is copied or reformatted by hand.
+
+**One manual step remains:** the designer approves the text by committing it. The in-game text comes from run `Tools/DynamicContent/reports/runs/run_2026-11-08T215010Z.json`, with designer wording edits that are listed in `Tools/DynamicContent/README.md`. The run in the video shows the same flow. Its output was not kept in the build.
+
 ## Pipeline audit (Assignment #7)
 
 Rural Rumble was built by a crew of nine specialist Claude Code agents (`.claude/agents/`, diagram in `docs/agent-crew/`) under one orchestrator. Three scripted pipelines sit next to them: `Tools/DynamicContent` (text), `Tools/GoalAgent` (code) and `Tools/StyleAgent` (art briefs). Every agent reads the same design docs in `docs/`, and every decision is recorded in `docs/DECISION_LOG.md`.
